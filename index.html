@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antrean Render — Proyek Video</title>
+<style>
+  :root{
+    --bg:#14100c; --panel:#1f1913; --panel2:#28201a; --line:#3a2f26;
+    --text:#f3ead9; --muted:#b8a88f; --accent:#f2b544; --accent2:#e2703a;
+    --ok:#7fb069; --wait:#f2b544; --run:#5aa9e6; --done:#9b8ea6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1200px 600px at 80% -10%,#2b1f14,var(--bg));
+    color:var(--text);min-height:100vh}
+  header{padding:28px 20px 8px;max-width:1060px;margin:auto}
+  h1{margin:0;font-size:30px;letter-spacing:.3px}
+  h1 .dot{color:var(--accent)}
+  .sub{color:var(--muted);margin-top:6px;font-size:14px}
+  main{max-width:1060px;margin:auto;padding:16px 20px 60px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:12px;margin:14px 0 20px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:14px 16px}
+  .stat b{font-size:26px;display:block}
+  .stat span{color:var(--muted);font-size:12.5px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+  .chip{border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    padding:7px 13px;border-radius:999px;cursor:pointer;font-size:13.5px}
+  .chip.on{background:var(--accent);color:#241a08;border-color:var(--accent);
+    font-weight:600}
+  .add{margin-left:auto;background:var(--accent2);color:#fff;border:0;
+    padding:9px 16px;border-radius:999px;cursor:pointer;font-weight:600;
+    font-size:13.5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+    gap:14px}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:16px;padding:16px;
+    display:flex;flex-direction:column;gap:8px}
+  .card h3{margin:0;font-size:17px;line-height:1.35}
+  .meta{color:var(--muted);font-size:12.5px;display:flex;gap:10px;flex-wrap:wrap}
+  .note{font-size:13.5px;color:#e6dcc6;line-height:1.5;flex:1}
+  .row{display:flex;align-items:center;gap:8px}
+  .badge{font-size:11.5px;font-weight:700;letter-spacing:.4px;
+    padding:4px 10px;border-radius:999px;text-transform:uppercase}
+  .b-naskah{background:#3d2f10;color:var(--wait)}
+  .b-siap{background:#12324d;color:var(--run)}
+  .b-render{background:#3d1f10;color:var(--accent2)}
+  .b-jadi{background:#22331c;color:var(--ok)}
+  .b-tahan{background:#2c2733;color:var(--done)}
+  select,input,textarea{background:#171310;border:1px solid var(--line);
+    color:var(--text);border-radius:10px;padding:8px 10px;font-size:13.5px;
+    font-family:inherit}
+  select{margin-left:auto}
+  .del{background:none;border:0;color:var(--muted);cursor:pointer;font-size:16px;
+    padding:2px 6px}
+  .del:hover{color:#e26d5a}
+  dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);
+    border-radius:18px;padding:22px;width:min(440px,92vw)}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  dialog h2{margin:0 0 14px;font-size:19px}
+  dialog label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
+  dialog input,dialog textarea,dialog select{width:100%}
+  .dlgrow{display:flex;gap:10px;margin-top:20px}
+  .dlgrow button{flex:1;padding:11px;border-radius:12px;border:0;cursor:pointer;
+    font-weight:600;font-size:14px}
+  .save{background:var(--accent);color:#241a08}
+  .cancel{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  footer{max-width:1060px;margin:auto;padding:0 20px 30px;color:var(--muted);
+    font-size:12.5px}
+  .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Antrean Render<span class="dot">.</span></h1>
+  <div class="sub">Pantau proyek video: naskah menunggu persetujuan, siap render di laptop, sedang render, sudah jadi. Data tersimpan di browser ini.</div>
+</header>
+<main>
+  <div class="stats" id="stats"></div>
+  <div class="bar" id="filters"></div>
+  <div class="grid" id="grid"></div>
+</main>
+<footer>Satu render dalam satu waktu — GPU dan RAM laptop dipakai bersama. Render yang terputus di tengah adegan diulang dari adegan itu.</footer>
+
+<dialog id="dlg">
+  <h2>Proyek baru</h2>
+  <label>Judul</label>
+  <input id="f-title" placeholder="mis. Layangan Terakhir Dito">
+  <label>Format</label>
+  <select id="f-format">
+    <option>Stickman Blender</option>
+    <option>Drama desa (kode)</option>
+    <option>Segment Zero</option>
+    <option>Map story</option>
+    <option>Lainnya</option>
+  </select>
+  <label>Status</label>
+  <select id="f-status"></select>
+  <label>Perkiraan render</label>
+  <input id="f-eta" placeholder="mis. ±40 menit di laptop">
+  <label>Catatan</label>
+  <textarea id="f-note" rows="3" placeholder="Langkah berikutnya apa?"></textarea>
+  <div class="dlgrow">
+    <button class="cancel" id="dlg-cancel">Batal</button>
+    <button class="save" id="dlg-save">Simpan</button>
+  </div>
+</dialog>
+
+<script>
+const STATUS = [
+  {id:"naskah", label:"Menunggu persetujuan", cls:"b-naskah"},
+  {id:"siap",   label:"Siap render",         cls:"b-siap"},
+  {id:"render", label:"Sedang render",       cls:"b-render"},
+  {id:"jadi",   label:"Sudah jadi",          cls:"b-jadi"},
+  {id:"tahan",  label:"Ditahan",             cls:"b-tahan"},
+];
+const SEED = [
+  {title:"Sumur Kering Bu Lastri — Drama Desa Ep.2", format:"Drama desa (kode)",
+   status:"jadi", eta:"beberapa menit",
+   note:"Render final selesai di laptop. Tinggal unggah dengan judul dan deskripsi yang sudah disiapkan."},
+  {title:"Rantai Jembatan Pak Damar — Drama Desa Ep.1", format:"Drama desa (kode)",
+   status:"siap", eta:"beberapa menit",
+   note:"Paket render sudah terunduh. Ekstrak ke D:\\render lalu klik render.bat."},
+  {title:"Hujan Pertama di Sawah", format:"Stickman Blender",
+   status:"siap", eta:"belum terukur di laptop",
+   note:"Previs disetujui, paket laptop terkirim. render.bat mengetes satu frame dulu sebelum 7 adegan / 1.788 frame."},
+  {title:"Bebek-bebek Pak Wiryo", format:"Stickman Blender",
+   status:"siap", eta:"belum terukur di laptop",
+   note:"Previs disetujui, paket laptop terkirim (7 adegan, 1.882 frame). Jangan render bersamaan dengan Hujan Pertama."},
+  {title:"Dahlia — Segment Zero Ep.1", format:"Segment Zero",
+   status:"naskah", eta:"±38 menit di laptop",
+   note:"Naskah 13 baris menunggu persetujuan. Setelah disetujui: suara, adegan 3D, still, lalu paket render."},
+  {title:"Kakek dan Perahu Terakhir", format:"Stickman Blender",
+   status:"tahan", eta:"lanjutan 676 dari 1.890 frame",
+   note:"Render final dihentikan atas perintah. Dilanjutkan hanya bila diminta lagi."},
+];
+const KEY = "antrean-render-v1";
+let items = load();
+let filter = "semua";
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return structuredClone(SEED);
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(items)); }
+function st(id){ return STATUS.find(s=>s.id===id) || STATUS[0]; }
+function esc(s){ return String(s??"").replace(/[&<>"']/g,
+  c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function render(){
+  const counts = {};
+  for(const s of STATUS) counts[s.id] = items.filter(i=>i.status===s.id).length;
+  document.getElementById("stats").innerHTML =
+    `<div class="stat"><b>${items.length}</b><span>total proyek</span></div>` +
+    STATUS.map(s=>`<div class="stat"><b>${counts[s.id]}</b><span>${s.label.toLowerCase()}</span></div>`).join("");
+
+  const chips = [{id:"semua",label:"Semua"}, ...STATUS];
+  document.getElementById("filters").innerHTML =
+    chips.map(c=>`<button class="chip ${filter===c.id?"on":""}" data-f="${c.id}">${c.label}</button>`).join("") +
+    `<button class="add" id="btn-add">+ Proyek baru</button>`;
+  document.querySelectorAll("[data-f]").forEach(b=>
+    b.onclick=()=>{ filter=b.dataset.f; render(); });
+  document.getElementById("btn-add").onclick = openDlg;
+
+  const shown = items.filter(i=>filter==="semua" || i.status===filter);
+  document.getElementById("grid").innerHTML = shown.length ? shown.map(i=>{
+    const idx = items.indexOf(i), s = st(i.status);
+    return `<article class="card">
+      <div class="row"><span class="badge ${s.cls}">${s.label}</span>
+        <button class="del" data-del="${idx}" title="Hapus">×</button></div>
+      <h3>${esc(i.title)}</h3>
+      <div class="meta"><span>${esc(i.format)}</span><span>render: ${esc(i.eta||"—")}</span></div>
+      <div class="note">${esc(i.note)}</div>
+      <div class="row"><span class="meta">Pindah status</span>
+        <select data-st="${idx}">${STATUS.map(o=>
+          `<option value="${o.id}" ${o.id===i.status?"selected":""}>${o.label}</option>`).join("")}
+        </select></div>
+    </article>`;
+  }).join("") : `<div class="empty">Tidak ada proyek di status ini.</div>`;
+
+  document.querySelectorAll("[data-st]").forEach(sel=>
+    sel.onchange=()=>{ items[+sel.dataset.st].status = sel.value; save(); render(); });
+  document.querySelectorAll("[data-del]").forEach(b=>
+    b.onclick=()=>{ if(confirm("Hapus proyek ini dari antrean?")){
+      items.splice(+b.dataset.del,1); save(); render(); }});
+}
+
+const dlg = document.getElementById("dlg");
+document.getElementById("f-status").innerHTML =
+  STATUS.map(s=>`<option value="${s.id}">${s.label}</option>`).join("");
+function openDlg(){ dlg.showModal(); document.getElementById("f-title").focus(); }
+document.getElementById("dlg-cancel").onclick = ()=>dlg.close();
+document.getElementById("dlg-save").onclick = ()=>{
+  const title = document.getElementById("f-title").value.trim();
+  if(!title){ alert("Judulnya diisi dulu ya."); return; }
+  items.unshift({
+    title,
+    format: document.getElementById("f-format").value,
+    status: document.getElementById("f-status").value,
+    eta: document.getElementById("f-eta").value.trim(),
+    note: document.getElementById("f-note").value.trim(),
+  });
+  save(); dlg.close(); render();
+};
+render();
+</script>
+</body>
+</html>
